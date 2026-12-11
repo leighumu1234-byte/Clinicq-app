@@ -11,15 +11,19 @@ Clinics that use paper or verbal queues have long, disorganised waiting. Patient
 cannot see how many people are ahead of them, and staff lose track of who has been
 seen. ClinicQ puts registration, queueing and appointments in one system.
 
+## Users
+- **Patient:** registers, checks in, sees only their own ticket and appointments.
+- **Receptionist:** sees all tickets, assigns each waiting patient to a doctor, and reads the daily report.
+
 ## Features
 - Register, login, logout and persistent session (Supabase Auth)
 - User profile view and edit
-- Check in to a department and join the waiting queue
-- Waiting queue with search and status filters
-- "It's your turn" banner when staff call a patient
+- Check in to a department and join the queue
+- Private queue tab: a patient sees only their own ticket, how many patients are ahead,
+and an "It's your turn" message with the doctor's name
+- Receptionist screen to assign a doctor, call the patient by phone and complete the consultation with notes
 - Book, cancel, complete and delete appointments, with search and filters
-- Staff-only Queue Control (call next patient, call by phone, complete with notes)
-- Staff-only Daily Report
+- Receptionist Daily Report
 - Loading indicators, empty states, input validation, and clear error messages
 for network and database failures
 
@@ -35,13 +39,17 @@ Tables: profiles, departments, doctors, queue_tickets, appointments
 - doctors.department_id references departments(id)
 - queue_tickets.patient_id references profiles(id)
 - queue_tickets.department_id references departments(id)
+- queue_tickets.doctor_id references doctors(id)
 - appointments.patient_id references profiles(id)
 - appointments.doctor_id references doctors(id)
 
 Constraints include primary keys, foreign keys, NOT NULL, UNIQUE (phone, department
 name), and CHECK rules (age range, gender, role, ticket status, appointment status).
-Row Level Security limits patients to their own records, and only staff can change
-queue status.
+
+## Security
+Row Level Security is on for every table. A patient can read only their own profile,
+queue tickets and appointments. Only the receptionist can see all records and assign
+doctors. Users cannot change their own role.
 
 ## Project structure
 ```
@@ -53,7 +61,7 @@ models/ patient, queue_ticket, appointment
 services/ db_service.dart (all Supabase calls)
 widgets/ custom_button, custom_text_field, dashboard_card, data_loader
 screens/ splash, login, register, home, check_in, waiting_queue,
-queue_control, book_appointment, appointments, report, profile
+queue_control (Reception), book_appointment, appointments, report, profile
 ```
 
 ## How to run
