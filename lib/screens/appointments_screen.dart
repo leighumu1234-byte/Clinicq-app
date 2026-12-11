@@ -20,7 +20,8 @@ final me = DbService.instance.currentPatient;
 return DataLoader<List<Appointment>>(
 load: () => DbService.instance.appointments(),
 builder: (context, all, reload) {
-final mine = me?.role == 'staff'
+final mine = me?.role == 'receptionist'
+
 ? all
 : all.where((a) => a.patientId == me?.id).toList();
 final q = _search.toLowerCase();

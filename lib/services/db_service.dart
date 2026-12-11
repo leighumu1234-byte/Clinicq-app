@@ -82,11 +82,19 @@ Future<List<Map<String, dynamic>>> doctors() async => await supabase
 .select('id, name, departments(name)')
 .order('name');
 
+Future<List<Map<String, dynamic>>> doctorsForDepartment(
+int departmentId) async =>
+await supabase
+.from('doctors')
+.select('id, name')
+.eq('department_id', departmentId)
+.order('name');
+
 // ---------- QUEUE ----------
 Future<List<QueueTicket>> tickets() async {
 final data = await supabase
 .from('queue_tickets')
-.select('*, profiles(full_name, phone), departments(name)')
+.select('*, profiles(full_name, phone), departments(name), doctors(name)')
 .order('created_at');
 return data.map((e) => QueueTicket.fromMap(e)).toList();
 }
@@ -99,14 +107,11 @@ await supabase.from('queue_tickets').insert({
 });
 }
 
-Future<QueueTicket?> callNext() async {
-final waiting =
-(await tickets()).where((t) => t.status == 'Waiting').toList();
-if (waiting.isEmpty) return null;
-await supabase
-.from('queue_tickets')
-.update({'status': 'In Consultation'}).eq('id', waiting.first.id);
-return waiting.first;
+Future<void> assignDoctor(int ticketId, int doctorId) async {
+await supabase.from('queue_tickets').update({
+'doctor_id': doctorId,
+'status': 'In Consultation',
+}).eq('id', ticketId);
 }
 
 Future<void> completeTicket(int id, String notes) async {
@@ -117,6 +122,11 @@ await supabase
 
 Future<void> deleteTicket(int id) async {
 await supabase.from('queue_tickets').delete().eq('id', id);
+}
+
+Future<int> ahead(int ticketId) async {
+final r = await supabase.rpc('queue_ahead', params: {'ticket_id': ticketId});
+return (r as num).toInt();
 }
 
 // ---------- APPOINTMENTS ----------

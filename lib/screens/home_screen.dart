@@ -15,7 +15,7 @@ State<HomeScreen> createState() => _HomeScreenState();
 
 class _HomeScreenState extends State<HomeScreen> {
 int _index = 0;
-final _titles = ['ClinicQ', 'Waiting Queue', 'Appointments', 'Profile'];
+final _titles = ['ClinicQ', 'Queue', 'Appointments', 'Profile'];
 
 Future<void> _open(String route) async {
 await Navigator.pushNamed(context, route);
@@ -29,11 +29,11 @@ Navigator.pushNamedAndRemoveUntil(context, Routes.login, (r) => false);
 }
 }
 
-Widget _header(String name, bool isStaff) {
+Widget _header(String name, bool isRec) {
 return Container(
 padding: const EdgeInsets.all(12),
 decoration: BoxDecoration(
-color: Colors.teal.shade50,
+color: Colors.amber.shade50,
 borderRadius: BorderRadius.circular(12),
 ),
 child: Row(
@@ -46,7 +46,7 @@ width: 60,
 height: 60,
 fit: BoxFit.cover,
 errorBuilder: (_, __, ___) => const Icon(Icons.local_hospital,
-size: 60, color: Colors.teal),
+size: 60, color: Colors.amber),
 ),
 ),
 const SizedBox(width: 12),
@@ -57,9 +57,9 @@ children: [
 Text('Welcome, $name',
 style: const TextStyle(
 fontSize: 20, fontWeight: FontWeight.bold)),
-if (isStaff)
-const Text('Staff account',
-style: TextStyle(color: Colors.teal)),
+if (isRec)
+const Text('Receptionist account',
+style: TextStyle(color: Colors.black54)),
 ],
 ),
 ),
@@ -71,7 +71,7 @@ style: TextStyle(color: Colors.teal)),
 @override
 Widget build(BuildContext context) {
 final patient = DbService.instance.currentPatient;
-final isStaff = patient?.role == 'staff';
+final isRec = patient?.role == 'receptionist';
 
 final tabs = <Widget>[
 Padding(
@@ -79,7 +79,7 @@ padding: const EdgeInsets.all(16),
 child: Column(
 crossAxisAlignment: CrossAxisAlignment.start,
 children: [
-_header(patient?.name ?? 'Guest', isStaff),
+_header(patient?.name ?? 'Guest', isRec),
 const SizedBox(height: 16),
 Expanded(
 child: GridView.count(
@@ -87,28 +87,34 @@ crossAxisCount: 2,
 mainAxisSpacing: 12,
 crossAxisSpacing: 12,
 children: [
+if (!isRec) ...[
 DashboardCard(
 icon: Icons.how_to_reg,
 label: 'Check In',
 onTap: () => _open(Routes.joinQueue)),
 DashboardCard(
 icon: Icons.people,
-label: 'Waiting Queue',
+label: 'My Queue',
 onTap: () => setState(() => _index = 1)),
 DashboardCard(
 icon: Icons.event,
 label: 'Book Appointment',
 onTap: () => _open(Routes.book)),
-if (isStaff)
+],
+if (isRec) ...[
+DashboardCard(
+icon: Icons.people,
+label: 'All Queue',
+onTap: () => setState(() => _index = 1)),
 DashboardCard(
 icon: Icons.campaign,
-label: 'Queue Control',
+label: 'Reception',
 onTap: () => _open(Routes.queueControl)),
-if (isStaff)
 DashboardCard(
 icon: Icons.bar_chart,
 label: 'Daily Report',
 onTap: () => _open(Routes.report)),
+],
 ],
 ),
 ),
@@ -126,13 +132,15 @@ drawer: Drawer(
 child: ListView(
 children: [
 DrawerHeader(
-decoration: const BoxDecoration(color: Colors.teal),
+decoration: const BoxDecoration(color: Colors.amber),
 child: Align(
 alignment: Alignment.bottomLeft,
 child: Text(patient?.name ?? 'ClinicQ',
-style: const TextStyle(color: Colors.white, fontSize: 22)),
+style:
+const TextStyle(color: Colors.black87, fontSize: 22)),
 ),
 ),
+if (!isRec)
 ListTile(
 leading: const Icon(Icons.how_to_reg),
 title: const Text('Check In'),
@@ -141,6 +149,7 @@ Navigator.pop(context);
 _open(Routes.joinQueue);
 },
 ),
+if (!isRec)
 ListTile(
 leading: const Icon(Icons.event),
 title: const Text('Book Appointment'),
@@ -149,16 +158,16 @@ Navigator.pop(context);
 _open(Routes.book);
 },
 ),
-if (isStaff)
+if (isRec)
 ListTile(
 leading: const Icon(Icons.campaign),
-title: const Text('Queue Control (Staff)'),
+title: const Text('Reception'),
 onTap: () {
 Navigator.pop(context);
 _open(Routes.queueControl);
 },
 ),
-if (isStaff)
+if (isRec)
 ListTile(
 leading: const Icon(Icons.bar_chart),
 title: const Text('Daily Report'),

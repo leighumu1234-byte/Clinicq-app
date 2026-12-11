@@ -17,11 +17,13 @@ String _filter = 'All';
 @override
 Widget build(BuildContext context) {
 final me = DbService.instance.currentPatient;
+final isRec = me?.role == 'receptionist';
 return DataLoader<List<QueueTicket>>(
 load: () => DbService.instance.tickets(),
 builder: (context, all, reload) {
-final myTurn = all.any(
-(t) => t.patientId == me?.id && t.status == 'In Consultation');
+final called = all
+.where((t) => t.patientId == me?.id && t.status == 'In Consultation')
+.toList();
 final q = _search.toLowerCase();
 final list = all.where((t) {
 final okFilter = _filter == 'All' || t.status == _filter;
@@ -39,7 +41,7 @@ padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
 child: TextField(
 onChanged: (v) => setState(() => _search = v),
 decoration: const InputDecoration(
-hintText: 'Search name, department or reason',
+hintText: 'Search department or reason',
 prefixIcon: Icon(Icons.search),
 border: OutlineInputBorder(),
 ),
@@ -62,16 +64,18 @@ onSelected: (_) => setState(() => _filter = f),
 .toList(),
 ),
 ),
-if (myTurn)
-const Card(
+if (called.isNotEmpty)
+Card(
 color: Colors.green,
 child: ListTile(
-leading: Icon(Icons.notifications_active, color: Colors.white),
-title: Text("It's your turn!",
+leading: const Icon(Icons.notifications_active,
+color: Colors.white),
+title: const Text("It's your turn!",
 style: TextStyle(
 color: Colors.white, fontWeight: FontWeight.bold)),
-subtitle: Text('Please go to the consultation room',
-style: TextStyle(color: Colors.white70)),
+subtitle: Text(
+'Please go to ${called.first.doctorName ?? 'the consultation room'}',
+style: const TextStyle(color: Colors.white70)),
 ),
 ),
 Expanded(
@@ -80,9 +84,12 @@ onRefresh: reload,
 child: list.isEmpty
 ? ListView(
 physics: const AlwaysScrollableScrollPhysics(),
-children: const [
-SizedBox(height: 100),
-Center(child: Text('No matching records')),
+children: [
+const SizedBox(height: 100),
+Center(
+child: Text(isRec
+? 'No matching records'
+: 'You are not in the queue')),
 ],
 )
 : ListView.builder(
@@ -96,9 +103,17 @@ return Card(
 child: ListTile(
 leading: CircleAvatar(child: Text('${t.id}')),
 title: Text(t.patientName),
-subtitle:
-Text('${t.department} - ${t.reason}\n${t.status}'),
-isThreeLine: true,
+subtitle: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Text('${t.department} - ${t.reason}'),
+Text(t.status),
+if (t.doctorName != null)
+Text('Doctor: ${t.doctorName}'),
+if (mine && t.status == 'Waiting')
+_AheadText(t.id),
+],
+),
 trailing: (mine && t.status == 'Waiting')
 ? IconButton(
 icon: const Icon(Icons.exit_to_app,
@@ -131,5 +146,37 @@ friendlyError(e))));
 },
 );
 }
+}
+
+class _AheadText extends StatefulWidget {
+final int ticketId;
+const _AheadText(this.ticketId);
+
+@override
+State<_AheadText> createState() => _AheadTextState();
+}
+
+class _AheadTextState extends State<_AheadText> {
+String _text = '';
+
+@override
+void initState() {
+super.initState();
+_load();
+}
+
+Future<void> _load() async {
+try {
+final n = await DbService.instance.ahead(widget.ticketId);
+if (mounted) {
+setState(() => _text = n == 0 ? 'You are next' : 'Patients ahead of you: $n');
+}
+} catch (_) {}
+}
+
+@override
+Widget build(BuildContext context) => _text.isEmpty
+? const SizedBox.shrink()
+: Text(_text, style: const TextStyle(fontWeight: FontWeight.bold));
 }
 
